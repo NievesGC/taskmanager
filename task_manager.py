@@ -1,4 +1,6 @@
 import json
+import unittest
+from unittest.mock import patch, mock_open
 
 class Task:
 
@@ -29,10 +31,10 @@ class TaskManager:
 
     def list_tasks(self):
         if not self._tasks:
-            print("No hay tareas pendientes")
+              print("No hay tareas pendientes")
         else:
-            for task in self._tasks:
-                print(task)
+              for task in self._tasks:
+                 print(str(task))
 
     def complete_task(self, id):
         for task in self._tasks:
@@ -66,3 +68,36 @@ class TaskManager:
     def save_tasks(self):
         with open(self.FILENAME, "w") as file:
             json.dump([{"id": task.id, "description": task.description, "completed": task.completed} for task in self._tasks], file, indent=4)
+
+class TestTaskManagerListTasks(unittest.TestCase):
+
+    def setUp(self):
+        # Patch open to avoid file I/O during tests
+        patcher = patch("builtins.open", mock_open(read_data="[]"))
+        self.mock_open = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.tm = TaskManager()
+        self.tm._tasks = []  # Ensure no tasks at start
+
+    @patch("builtins.print")
+    def test_list_tasks_no_tasks(self, mock_print):
+        self.tm.list_tasks()
+        mock_print.assert_called_once_with("No hay tareas pendientes")
+
+    @patch("builtins.print")
+    def test_list_tasks_with_tasks(self, mock_print):
+        # Add two tasks manually
+        self.tm._tasks = [
+            Task(1, "Test task 1", False),
+            Task(2, "Test task 2", True)
+        ]
+        self.tm.list_tasks()
+        expected_calls = [
+            unittest.mock.call(str(self.tm._tasks[0])),
+            unittest.mock.call(str(self.tm._tasks[1]))
+        ]
+        mock_print.assert_has_calls(expected_calls, any_order=False)
+        self.assertEqual(mock_print.call_count, 2)
+
+if __name__ == "__main__":
+    unittest.main()
