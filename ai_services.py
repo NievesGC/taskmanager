@@ -35,3 +35,20 @@ def create_simple_task(description):
             "verbosity": "medium",
             "reasoning_effort": "minimal"
         }
+
+        response = client.chat.completions.create(**params)
+
+        content = response.choices[0].message.content.strip()
+
+        subtasks = []
+
+        for line in content.split("\n"):
+            line = line.strip()
+            if line and line.startswith("-"):
+                subtask = line[1:].strip()
+                if subtask:
+                    subtasks.append(subtask)
+        
+        return subtasks if subtasks else["Error: No se ha podido generar las subtareas."]
+    except Exception:
+        return ["Error: No se ha podido realizar la connexión a OpenAI."]
